@@ -13,6 +13,7 @@ window.claude={use:async n=>n==='db'?(await abre,db):n==='downloads'?downloads:n
 navigator.storage?.persist?.().catch(()=>{});
 const ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1,inst=navigator.standalone||matchMedia('(display-mode: standalone)').matches;
 const pronto=t=>{const e=document.getElementById('off');if(e)e.textContent=t};
+if(navigator.serviceWorker?.controller)navigator.serviceWorker.addEventListener('controllerchange',()=>{const b=document.createElement('div');b.className='al';b.style.margin='8px 16px';b.innerHTML='<div>Versão nova pronta.</div><button>Atualizar</button>';b.querySelector('button').onclick=()=>location.reload();document.getElementById('top').after(b)},{once:true});
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').then(()=>navigator.serviceWorker.ready).then(()=>pronto('Pronto para usar sem internet.')).catch(()=>pronto('Ainda não baixou tudo. Abra de novo com sinal.'));
 /* No Safari os dados ficam separados do ícone: não deixa lançar antes de instalar */
 if(ios&&!inst){const g=document.createElement('div');g.style.cssText='position:fixed;inset:0;z-index:99;background:var(--bg);padding:max(28px,env(safe-area-inset-top)) 22px 28px;overflow:auto;font-size:18px';

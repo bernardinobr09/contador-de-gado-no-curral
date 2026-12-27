@@ -24,9 +24,17 @@ await p.focus('[data-ct=geral]');await p.keyboard.press('Enter');chk('teclado',a
 await p.click('[data-c=vaca]');await p.click('[data-c=bezerro]');await p.click('[data-a=ctPasso][data-p="5"]');await p.click('[data-ct=bezerro]');await p.click('[data-ct=vaca]');chk('soma',await p.textContent('#ctt'),17);
 await p.reload();await p.waitForTimeout(400);chk('guardou',await p.textContent('#ctt'),17);await p.screenshot({path:T+'/c2.png'});
 await p.click('[data-a=ctZera]');chk('zerou',await p.textContent('#ctt'),0);await p.click('#und');await p.waitForTimeout(150);chk('voltou',await p.textContent('#ctt'),17);
-await p.click('[data-a=ctSalva]');await set({cat:'Vacas'});await ok();chk('vacas no form',await p.inputValue('#f-itens-vaca'),12);
-await p.click('[data-a=fecha]');chk('cancelar mantem',await p.textContent('#ctt'),17);
-await p.click('[data-a=ctSalva]');await ok();await set({fazenda:'Fazenda A',lote:'Curral1'});await p.waitForTimeout(50);chk('mantem itens',await p.inputValue('#f-itens-bezerro'),5);await p.screenshot({path:T+'/c3.png'});await ok();await p.waitForTimeout(150);
-chk('limpou',await p.textContent('#ctt'),0);await go('hoje');chk('total',await p.textContent('.hero text >> nth=0'),17);
+const g=()=>p.click('[data-a=ctGuarda]');await g();await p.waitForTimeout(80);chk('guarda e zera',await p.textContent('#ctt'),0);chk('1 guardada',await p.locator('#ctl .li').count(),1);
+await p.click('[data-ct=vaca]');await g();await p.click('#und');await p.waitForTimeout(150);chk('desfaz guardar',await p.textContent('#ctt'),5);await g();await p.waitForTimeout(80);
+chk('primeira continua',await p.locator('#ctl .li').count(),2);chk('soma as duas',await p.textContent('#cts'),22);
+await p.reload();await p.waitForTimeout(400);chk('ficaram ao reabrir',await p.locator('#ctl .li').count(),2);await p.evaluate(()=>scrollTo(0,250));await p.screenshot({path:T+'/c2.png'});
+await p.click('[data-a=ctMarca] >> nth=0');chk('desmarca',await p.textContent('#cts'),17);await p.click('[data-a=ctMarca] >> nth=0');
+await p.click('[data-a=ctSalva]');await set({cat:'Vacas'});await ok();chk('vacas no form',await p.inputValue('#f-itens-vaca'),17);
+await set({fazenda:'Fazenda A',lote:'Curral1'});await p.waitForTimeout(50);await ok();await p.waitForTimeout(150);
+chk('marcadas lancadas',await p.locator('#ctl small:has-text("lançada em Curral1")').count(),2);
+await p.click('[data-ct=vaca]');await g();await p.waitForTimeout(80);await p.click('[data-a=ctSalva]');await set({fazenda:'Fazenda A',lote:'Curral1'});const av=await ok(true);chk('avisa troca',/trocar pela nova/.test(av),true);
+chk('historico com 3',await p.locator('#ctl .li').count(),3);
+await go('hoje');chk('lote',await p.textContent('.hero text >> nth=0'),10);await go('contar');
+await p.click('#ctl [data-f=contag] >> nth=0');await p.fill('#f-nome','Leva 3');await p.click('#fok');await p.waitForTimeout(150);chk('nome',await p.locator('text=Leva 3').count(),1);
 await p.setViewportSize({width:360,height:740});await go('contar');chk('largura',await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
-console.log('ERROS',errs);await b.close()})().catch(e=>{console.error(e);process.exit(1)})
+console.log('fotos',T);console.log('ERROS',errs);await b.close()})().catch(e=>{console.error(e);process.exit(1)})

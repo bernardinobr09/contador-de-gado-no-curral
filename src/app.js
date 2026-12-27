@@ -19,7 +19,7 @@ const norm=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLo
 const ls={g(k,d){try{return JSON.parse(localStorage.getItem('reb:'+k))??d}catch{return d}},s(k,v){try{localStorage.setItem('reb:'+k,JSON.stringify(v));return true}catch{return false}}};
 
 /* ===== dados: memória + cópia no aparelho + fila de envio ===== */
-const COLS=['fazendas','lotes','pastos','ocup','movs','animais','manejos','estacoes','insumos','estoque','tarefas','rondas','custos','config'];
+const COLS=['fazendas','lotes','pastos','ocup','movs','animais','manejos','estacoes','insumos','estoque','tarefas','rondas','custos','contagens','config'];
 const S={};let ver=0,db=null,emCurso=null,fila=ls.g('fila',[]),enviando=false,estado='abrindo',recusado=false,cheio=false;const veio={};
 for(const c of COLS)S[c]=LOCAL?{}:ls.g('c:'+c,{});
 const L=c=>Object.entries(S[c]).map(([id,o])=>({id,...o}));
@@ -142,7 +142,7 @@ function alertas(){const h=hoje(),r=[];const car=carencias();
   for(const f of FZ()){if(faz&&f.id!==faz)continue;const c=L('movs').filter(m=>m.tipo==='contagem'&&m.fazenda===f.id).map(m=>m.data).sort().pop();if(c&&dif(c,h)>180)r.push([0,`${f.nome}: última contagem há ${dif(c,h)} dias`,'#rebanho','Contar']);
     const o=L('rondas').filter(x=>x.fazenda===f.id).map(x=>x.data).sort().pop();if(o&&dif(o,h)>7)r.push([0,`${f.nome}: sem ronda há ${dif(o,h)} dias`,'#tarefas','Ronda'])}
   for(const [k,v] of Object.entries(car.lot)){const [f,l]=k.split('|');if((!faz||f===faz)&&soma({f,l}))r.push([0,`${l?nl(l):nf(f)+', sem lote'}: não vender para abate até ${dt(v.ate)} (${v.p||'remédio'})`,'#sanidade','Ver'])}
-  if(LOCAL&&L('movs').length+L('manejos').length>0){const u=ls.g('bk',''),d=u?dif(u,h):null;if(d===null||d>=7)r.push([1,d===null?'Você ainda não fez backup. Se perder o celular, perde os dados':`Último backup há ${d} dias`,'#ajustes','Fazer'])}
+  if(LOCAL&&L('movs').length+L('manejos').length+L('contagens').length>0){const u=ls.g('bk',''),d=u?dif(u,h):null;if(d===null||d>=7)r.push([1,d===null?'Você ainda não fez backup. Se perder o celular, perde os dados':`Último backup há ${d} dias`,'#ajustes','Fazer'])}
   return r.sort((a,b)=>b[0]-a[0])}
 const qm=m=>Math.max(+m.qtd||0,(m.itens||[]).length);
 
@@ -178,9 +178,10 @@ const cF=(re)=>({k:'fazenda',l:'Fazenda',t:'sel',op:oF,req:1}),cD={k:'data',l:'D
 const cL=(v,l='Lote')=>({k:'lote',l,t:'sel',op:()=>oL(v.fazenda)});
 const tira=o=>Object.values(itens(o)).reduce((a,b)=>a+(+b||0),0);
 function falta(v,its){if(v.id)return'';for(const [c,q] of Object.entries(its)){const s=soma({f:v.fazenda,l:v.lote||'',c});if(q>s)return`O app mostra ${pl(s,CAT1[c],CAT[c].toLowerCase())} em ${nl(v.lote)}. Confira o lote ou faça uma contagem.`}return''}
-const ctForm=n=>form('contagem',{itens:{...n}},{cont:1});
+const ctForm=a=>form('contagem',{itens:{...a.n}},a);
 const FM={
- ctQual:{t:()=>'Que gado é esse?',ok:'Continuar',ini:()=>({cat:'vaca'}),pre:()=>`<p>Você contou <b>${N(CT.n.geral)}</b> sem separar.</p>`,cs:()=>[{k:'cat',l:'Categoria',t:'sel',op:()=>oC}],sv:v=>{const{geral,...n}=CT.n;n[v.cat]=(n[v.cat]||0)+geral;ctForm(n)}},
+ ctQual:{t:()=>'Que gado é esse?',ok:'Continuar',ini:()=>({cat:'vaca'}),pre:(v,a)=>`<p>Você contou <b>${N(a.n.geral)}</b> sem separar.</p>`,cs:()=>[{k:'cat',l:'Categoria',t:'sel',op:()=>oC}],sv:(v,a)=>{const{geral,...n}=a.n;n[v.cat]=(n[v.cat]||0)+geral;ctForm({...a,n})}},
+ contag:{t:'Contagem guardada',del:1,cs:()=>[{k:'nome',l:'Nome',ph:'Ex.: Primeira leva, vacas paridas'}],sv:v=>{salva('contagens',v);return'Contagem salva'}},
  fazenda:{t:v=>v.id?'Editar fazenda':'Nova fazenda',del:1,cs:()=>[{k:'nome',l:'Nome',req:1},{k:'municipio',l:'Município'},{k:'ha',l:'Área total (ha)',t:'num'}],sv:v=>{salva('fazendas',v);return'Fazenda salva'}},
  lote:{t:v=>v.id?'Editar lote':'Novo lote',del:1,re:['fazenda'],ini:()=>({fazenda:f0()}),cs:v=>[{k:'nome',l:'Nome do lote',req:1,ph:'Ex.: Vacas paridas'},...(v.id?[]:[cF()]),{k:'fase',l:'Fase',t:'sel',op:()=>['Cria','Recria','RIP','TIP / engorda','Touros','Outro'].map(x=>[x,x])},{k:'gmd',l:'Meta de ganho (kg/dia)',t:'num',ph:'Ex.: 0,5'},cO],sv:v=>{salva('lotes',v);return'Lote salvo'}},
  pasto:{t:v=>v.id?'Editar pasto':'Novo pasto',del:1,ini:()=>({fazenda:f0()}),cs:()=>[{k:'nome',l:'Nome do pasto ou piquete',req:1},cF(),{k:'ha',l:'Área (ha)',t:'num',req:1},{k:'capim',l:'Capim',ph:'Ex.: lavrado nativo, mombaça'},{k:'cap',l:'Suporta quantas UA por hectare',t:'num',h:'1 UA = 450 kg de peso vivo'},{k:'maxDias',l:'Máximo de dias com gado',t:'num'},{k:'descanso',l:'Dias de descanso',t:'num'},{k:'massa',l:'Capim disponível (kg de matéria seca/ha)',t:'num',h:'Serve para estimar quantos dias de pasto restam'},{k:'residuo',l:'Sobra a deixar no pasto (kg/ha)',t:'num'},{k:'agua',l:'Água',t:'sel',op:()=>[['','Não informado'],['ano','Tem o ano todo'],['seca','Seca no verão'],['nao','Não tem']]},{k:'alaga',l:'Alaga nas chuvas',t:'chk'},cO],
@@ -189,9 +190,10 @@ const FM={
   va:v=>{const o=pastoDe(v.lote);return o&&v.data<o.entrada?'O lote entrou no pasto atual em '+dt(o.entrada)+'.':''},
   av:v=>{const p=S.pastos[v.pasto];if(!p)return'';const i=ifPasto({id:v.pasto,...p}),ua=(i.kg+pesoLote(v.lote).kg)/450/(p.ha||1);if(p.agua==='nao')return p.nome+' não tem água.';if(p.cap&&ua>p.cap)return`Vai ficar com ${N(ua,2)} UA/ha e o pasto suporta ${N(p.cap,2)}.`;if(i.desc!==null&&p.descanso&&i.desc<p.descanso)return`Descansou ${i.desc} de ${p.descanso} dias.`;return''},
   sv:v=>{const o=pastoDe(v.lote);if(o)salva('ocup',{...o,saida:v.data});if(v.pasto)salva('ocup',{lote:v.lote,pasto:v.pasto,entrada:v.data});return'Lote movido'}},
- contagem:{t:'Contar o gado',del:1,re:['fazenda','lote'],ini:()=>({fazenda:f0(),lote:'',data:hoje()}),pre:(v,a)=>a.cont?'<p class="mut">Salvar troca o número do lote pelo que você contou. Se no curral está só uma parte do lote, cancele: a contagem continua no contador.</p>':'<p class="mut">Conte um lote de cada vez. Deixe em branco a categoria que você não contou.</p>',cs:v=>[cF(),cL(v),cD,{k:'itens',l:'Quantas cabeças',t:'cats',req:1},cO],
+ contagem:{t:'Contar o gado',del:1,re:['fazenda','lote'],ini:()=>({fazenda:f0(),lote:'',data:hoje()}),pre:(v,a)=>a.cont?'<p class="mut">Salvar troca o número do lote pelo que você contou. Se faltou contar uma parte do lote, cancele: suas contagens continuam guardadas.</p>':'<p class="mut">Conte um lote de cada vez. Deixe em branco a categoria que você não contou.</p>',cs:v=>[cF(),cL(v),cD,{k:'itens',l:'Quantas cabeças',t:'cats',req:1},cO],
   pos:v=>{for(const e of document.querySelectorAll('[data-e]')){const s=soma({f:v.fazenda,l:v.lote||'',c:e.dataset.e});if(s)e.textContent='(no app: '+N(s)+')'}},
-  sv:(v,a)=>{if(a?.cont)ctZ();const d=v.id?null:Object.entries(v.itens).reduce((a,[c,n])=>a+n-soma({f:v.fazenda,l:v.lote||'',c}),0),tem=L('movs').some(m=>m.tipo==='contagem'&&m.fazenda===v.fazenda&&(m.lote||'')===(v.lote||''));salva('movs',{...v,tipo:'contagem'});return tem&&d<0?`Contagem salva. Faltaram ${N(-d)} cabeças`:'Contagem salva'}},
+  av:(v,a)=>{if(v.id)return'';const m=L('movs').filter(m=>m.tipo==='contagem'&&m.data===v.data&&m.fazenda===v.fazenda&&(m.lote||'')===(v.lote||'')).sort(ord).pop();return m?`${nl(v.lote)} já tem uma contagem nesse dia, com ${N(tira(m))} cabeças. Salvar vai trocar pela nova, não somar.${a.cont?' Para somar, marque as duas na lista do contador.':''}`:''},
+  sv:(v,a)=>{const d=v.id?null:Object.entries(v.itens).reduce((a,[c,n])=>a+n-soma({f:v.fazenda,l:v.lote||'',c}),0),tem=L('movs').some(m=>m.tipo==='contagem'&&m.fazenda===v.fazenda&&(m.lote||'')===(v.lote||''));const mid=salva('movs',{...v,tipo:'contagem'});for(const i of a?.ids||[])if(S.contagens[i])salva('contagens',{id:i,...S.contagens[i],mov:mid});return tem&&d<0?`Contagem salva. Faltaram ${N(-d)} cabeças`:'Contagem salva'}},
  nascimento:{t:'Nascimento',del:1,re:['fazenda'],ini:()=>({fazenda:f0(),lote:'',cat:'bezerro',qtd:1,data:hoje()}),cs:v=>[cF(),cL(v),{k:'cat',l:'Sexo',t:'sel',op:()=>[['bezerro','Macho'],['bezerra','Fêmea']]},{k:'qtd',l:'Quantos',t:'num',req:1},cD,...(v.id?[]:[{k:'brinco',l:'Brinco do bezerro'},{k:'mae',l:'Brinco da mãe'}]),cO],
   va:v=>v.qtd%1?'Use número inteiro.':v.brinco&&v.qtd!==1?'Com brinco, registre um bezerro por vez.':v.brinco&&acha(v.brinco)?'Já existe um animal com esse brinco.':'',
   sv:v=>{const{brinco,mae,...m}=v;salva('movs',{...m,tipo:'nascimento',...(mae?{mae}:{})});if(brinco)salva('animais',{brinco,mae,cat:v.cat,nasc:v.data,fazenda:v.fazenda,lote:v.lote});const x=mae&&acha(mae);if(x)salva('animais',{...x,parto:'',ultParto:v.data});return'Nascimento salvo'}},
@@ -223,7 +225,7 @@ const FM={
 const RONDA=[['agua','Água'],['cocho','Cocho e sal'],['gado','Gado: fraco, doente, bicheira'],['cerca','Cerca'],['fogo','Fogo e aceiro']];
 const acha=b=>L('animais').find(a=>norm(a.brinco)===norm(b)&&a.st!=='baixa');
 function lerColado(tx){const r={};for(const l of String(tx).split('\n')){const p=l.split('\t');if(p.length<6||!/^\d{4}-\d\d-\d\d$/.test(p[0].trim()))continue;const v=num(p[5]);if(!v||norm(p[2])==='retirada')continue;const f=FZ().find(x=>norm(x.nome)===norm(p[2]));const d=p[0].trim();(r[d.slice(0,7)]??=[]).push({data:d,tipo:p[1].trim()==='receita'?'receita':'gasto',fazenda:f?f.id:'',cat:p[3].trim()||(norm(p[2])==='combustivel'?'Combustível':'Outros'),desc:p[4].trim(),valor:v})}return r}
-const FCOL={fazenda:'fazendas',lote:'lotes',pasto:'pastos',animal:'animais',manejo:'manejos',estacao:'estacoes',insumo:'insumos',tarefa:'tarefas',custo:'custos'};
+const FCOL={fazenda:'fazendas',lote:'lotes',pasto:'pastos',animal:'animais',manejo:'manejos',estacao:'estacoes',insumo:'insumos',tarefa:'tarefas',custo:'custos',contag:'contagens'};
 
 /* ===== telas ===== */
 const vz=(t,p,b='')=>`<div class="vz"><h3>${t}</h3><p>${p}</p>${b}</div>`;
@@ -283,7 +285,7 @@ curral(){const ms=L('manejos').filter(naF).sort((a,b)=>ord(b,a));return`<h1>Curr
 contar(){const um=CT.cs.length===1;return volta('curral','Curral')+`<div class="row sp"><h1>Contador</h1><div><span class="num" id="ctt" style="font-size:34px;font-weight:700">${N(ctTot())}</span> <small>no total</small></div></div>
   <div class="ct ${um?'um':''}">${CT.cs.map(c=>`<button data-ct="${c}" aria-label="Contar ${ctN(c)}"><span class="num" data-cn="${c}">${N(CT.n[c]||0)}</span>${ctN(c)}</button>`).join('')}</div>
   <div class="row"><button data-a="ctVolta" style="flex:1">Desfazer último</button><button data-a="ctZera" class="dan">Zerar</button></div>
-  <button class="pri" data-a="ctSalva" style="width:100%;min-height:54px;margin-top:10px">Salvar no lote</button>
+  <button class="pri" data-a="ctGuarda" style="width:100%;min-height:58px;margin-top:10px;font-size:19px">Guardar e contar de novo</button><div id="ctl">${ctLista()}</div>
   <h2>Cada toque vale</h2><div class="ch">${[1,2,3,5,10].map(p=>`<button data-a="ctPasso" data-p="${p}" aria-pressed="${CT.p===p}">${p}</button>`).join('')}</div>
   <h2>O que está contando</h2><div class="ch">${['geral',...KC].map(c=>`<button data-a="ctCat" data-c="${c}" aria-pressed="${CT.cs.includes(c)}">${ctN(c)}</button>`).join('')}</div>
   <p class="mut">Marque uma ou mais categorias. A contagem fica guardada no aparelho, mesmo sem internet ou se o app fechar.</p>`},
@@ -331,6 +333,11 @@ ajustes(){return volta('mais','Mais')+`<h1>Fazendas e ajustes</h1><div class="ro
 let CT={cs:['geral'],n:{},h:[],p:1,...ls.g('cont',{})};
 const ctN=c=>c==='geral'?'Gado, sem separar':CAT[c],ctTot=()=>Object.values(CT.n).reduce((a,b)=>a+b,0),ctG=()=>ls.s('cont',CT);
 const ctZ=()=>{CT={...CT,n:{},h:[]};ctG()};
+const ctSoma={},ctLan=c=>c.mov&&S.movs[c.mov],ctOn=c=>!ctLan(c)&&(ctSoma[c.id]??c.data===hoje()); // guardadas de hoje já entram na soma
+const ctCs=()=>L('contagens').sort((a,b)=>ord(b,a)),ctT=c=>Object.values(c.n).reduce((a,b)=>a+b,0);
+function ctLista(){const cs=ctCs();if(!cs.length)return'<p class="mut">Cada contagem que você guardar aparece aqui, com data e hora.</p>';
+  const on=cs.filter(ctOn),q=U.nc||20;return`<h2>Contagens guardadas</h2>${on.length?`<div class="box"><div class="row sp"><div><span class="num" id="cts" style="font-size:40px;font-weight:700">${N(on.reduce((a,c)=>a+ctT(c),0))}</span> <small>${on.length===1?'em 1 contagem marcada':'somando '+on.length+' contagens marcadas'}</small></div><button class="pri" data-a="ctSalva">Lançar no lote</button></div></div>`:''}
+  ${cs.slice(0,q).map(c=>{const m=ctLan(c),h=new Date(c.criado);return`<div class="li">${m?'':`<button data-a="ctMarca" data-id="${E(c.id)}" aria-pressed="${ctOn(c)}" aria-label="Somar esta contagem" style="width:44px;flex:none;padding:0;${ctOn(c)?'background:var(--tag);color:var(--tagink)':''}">${ctOn(c)?'✓':''}</button>`}<div style="flex:1;cursor:pointer" data-a="form" data-f="contag" data-id="${E(c.id)}"><b>${E(c.nome||'Contagem')}, ${c.data===hoje()?'hoje':dt(c.data)} às ${String(h.getHours()).padStart(2,'0')}:${String(h.getMinutes()).padStart(2,'0')}</b><small>${E(Object.entries(c.n).map(([k,n])=>k==='geral'?N(n)+' sem separar':pl(n,CAT1[k],CAT[k].toLowerCase())).join(', '))}${m?' · lançada em '+E(nl(m.lote)):''}</small></div><span class="num">${N(ctT(c))}</span></div>`}).join('')}${cs.length>q?'<button data-a="ctMaisL" style="margin-top:12px">Mostrar mais</button>':''}<p class="mut">Toque numa contagem para dar nome ou apagar.</p>`}
 const ctP=c=>{for(const e of document.querySelectorAll('[data-cn]'))e.textContent=N(CT.n[e.dataset.cn]||0);if($('ctt'))$('ctt').textContent=N(ctTot())};
 function ctMais(c){CT.n[c]=(CT.n[c]||0)+CT.p;CT.h.push([c,CT.p]);ctG();ctP();try{navigator.vibrate?.(25)}catch{}}
 const liM=m=>{const p=media(m);return li('manejo-'+E(m.id),E(TMJ[m.tipo]+(m.produto?': '+m.produto:'')),`${dt(m.data)} · ${E(nf(m.fazenda))}, ${E(nl(m.lote))}`,`<span style="text-align:right"><b>${N(qm(m))} cab.</b><small>${p?N(p,1)+' kg em média':m.carencia?'carência '+m.carencia+' dias':''}</small></span>`)};
@@ -384,7 +391,9 @@ const A={
  ctPasso(d){CT.p=+d.p;ctG();const y=scrollY;pinta();scrollTo(0,y)},
  ctCat(d){const c=d.c,t=CT.cs.includes(c);if(t&&CT.n[c])return aviso(ctN(c)+': já tem '+N(CT.n[c])+' contados. Desfaça ou zere antes');
    let cs=t?CT.cs.filter(x=>x!==c):[...CT.cs,c];if(!t&&c!=='geral'&&!CT.n.geral)cs=cs.filter(x=>x!=='geral');if(!cs.length)cs=['geral'];CT.cs=['geral',...KC].filter(x=>cs.includes(x));ctG();const y=scrollY;pinta();scrollTo(0,y)},
- ctSalva(){if(!ctTot())return aviso('Conte primeiro, tocando no botão amarelo');if(!FZ().length)return form('fazenda');if(CT.n.geral)return form('ctQual');ctForm(CT.n)},
+ ctGuarda(){const t=ctTot();if(!t)return aviso('Conte primeiro, tocando no botão amarelo');const a=CT,id=salva('contagens',{data:hoje(),n:{...CT.n}});ctZ();ctP();$('ctl').innerHTML=ctLista();aviso(pl(t,'cabeça guardada','cabeças guardadas'),()=>{muda('contagens',id,null);const n={...a.n};for(const k in CT.n)n[k]=(n[k]||0)+CT.n[k];CT={...a,n,h:[...a.h,...CT.h]};ctG()})},
+ ctMarca(d){const c={id:d.id,...S.contagens[d.id]};ctSoma[d.id]=!ctOn(c);$('ctl').innerHTML=ctLista()},ctMaisL(){U.nc=(U.nc||20)+50;$('ctl').innerHTML=ctLista()},
+ ctSalva(){if(!FZ().length)return form('fazenda');const on=ctCs().filter(ctOn),n={};for(const c of on)for(const k in c.n)n[k]=(n[k]||0)+c.n[k];const a={cont:1,n,ids:on.map(c=>c.id)};n.geral?form('ctQual',{},a):ctForm(a)},
  form(d,el){const n=d.f,F=FM[n];let v={};if(d.id){const c=d.c||FCOL[n]||'movs';if(!S[c][d.id])return;v={id:d.id,...S[c][d.id]};if(c==='movs'&&!v.itens&&F.cs(v).some(x=>x.t==='cats'))v.itens=itens(v)}if(d.lote){v.lote=d.lote;v.fazenda=S.lotes[d.lote]?.fazenda;if(n==='transf')v.pfaz=v.fazenda;if(n==='venda'){const k=Object.keys(cats('',d.lote))[0];if(k)v.cat=k}}if(d.tipo&&n!=='tarefa')v.tipo=d.tipo;if(d.insumo)v.insumo=d.insumo;
    if(!FZ().length&&n!=='fazenda'&&F.cs(v).some(x=>x.k==='fazenda'))return form('fazenda');form(n,v)},
  fecha,
