@@ -1,0 +1,35 @@
+const {chromium}=require('playwright');const T=require('fs').mkdtempSync(require('os').tmpdir()+'/reb-');
+(async()=>{const b=await chromium.launch();const ctx=await b.newContext({viewport:{width:390,height:844}});const p=await ctx.newPage();const errs=[];p.on('pageerror',e=>errs.push(e.message));p.on('console',m=>m.type()==='error'&&!/ERR_|Failed to load/.test(m.text())&&errs.push(m.text()));
+await p.addInitScript(()=>{const K='mock',g=()=>JSON.parse(localStorage.getItem(K)||'{}');const subs=[];window.__down=false;
+ const snap=(c)=>{const d=g();const docs=Object.keys(d).filter(k=>k.startsWith(c+'/')).map(k=>({id:k.slice(c.length+1),exists:true,data:()=>Object.freeze(d[k])}));return{docs,empty:!docs.length,size:docs.length,metadata:{fromCache:false}}};
+ const w=async(k,v)=>{await new Promise(r=>setTimeout(r,5));if(window.__down)throw{code:'unavailable'};const d=g();v===null?delete d[k]:d[k]=JSON.parse(JSON.stringify(v));localStorage.setItem(K,JSON.stringify(d));subs.filter(s=>k.startsWith(s[0]+'/')).forEach(s=>s[1](snap(s[0])))};
+ const db={collection:c=>({doc:i=>({set:v=>w(c+'/'+i,v),delete:()=>w(c+'/'+i,null)}),onSnapshot:f=>{subs.push([c,f]);setTimeout(()=>f(snap(c)),20)}})};
+ window.claude={use:async n=>n==='db'?db:n==='downloads'?{save:async x=>{window.__f=x}}:n==='sample'?async(m,o)=>{window.__q=m;o.onText({text:'ok',delta:'ok'});return{text:'Resposta teste'}}:null}});
+const today=new Date(),iso=n=>{const d=new Date(today);d.setDate(d.getDate()-n);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+await p.route('http://app.test/',r=>r.fulfill({contentType:'text/html',path:require('path').join(__dirname,'../dist/claude/index.html')}));
+const U='http://app.test/';await p.goto(U);
+const chk=(n,a,b)=>console.log(String(a)===String(b)?'ok ':'FALHA',n,a,String(a)===String(b)?'':'esperado '+b);
+await p.waitForTimeout(300);await p.screenshot({path:T+'/0.png'});
+await p.evaluate(()=>localStorage.setItem('mock',JSON.stringify({'fazendas/f1':{nome:'Fazenda A',municipio:'X'},'fazendas/f2':{nome:'Fazenda B',municipio:'Y'},'config/geral':{parN:4,parV:1200,proj:{j_v:800,j_n:50}}})));
+await p.reload();await p.waitForTimeout(400);
+const set=async(o)=>{for(const[k,v]of Object.entries(o)){const e=p.locator('#f-'+k);const tag=await e.evaluate(x=>x.tagName+x.type);if(tag.startsWith('SELECT'))await e.selectOption({label:v});else if(tag==='INPUTcheckbox')await e.setChecked(v);else await e.fill(String(v))}};
+const ok=async(f)=>{await p.click('#fok');await p.waitForTimeout(80);if(f&&await p.locator('#ferr .er').count()){const t=await p.textContent('#ferr');await p.click('#fok');await p.waitForTimeout(80);return t}return await p.locator('#ferr .er').count()?'ERRO '+await p.textContent('#ferr'):''};
+const go=async h=>{await p.goto(U+'#'+h);await p.waitForTimeout(150)};
+const form=async(f,o,force)=>{await p.click(`main [data-f="${f}"]:visible >> nth=0`);await set(o);const r=await ok(force);if(r)console.log('   aviso',f,':',r);return r};
+const li=()=>p.locator('#lp .li').count(),tx=()=>p.textContent('#m');
+await go('po');const novo=async o=>{await go('po');return form('po',o)};
+await novo({nome:'Touro Teste',brinco:'T1',cat:'Touros',fazenda:'Fazenda A',rgd:'ABC 1',pai:'Avô X'});
+await novo({nome:'Vaca Teste',brinco:'V1',fazenda:'Fazenda A',rg:'ABC 2',mae:'Avó Y'});
+await go('po');chk('dois',await li(),2);chk('rgd repetido barra',/já existe/i.test(await form('po',{brinco:'Z',rgd:'abc 1'})),true);await p.click('[data-a=fecha]');
+await go('rebanho');await p.click('[data-v=resumo]');await go('hoje');await p.click('main [data-f=nascimento]');await set({fazenda:'Fazenda A',brinco:'C1',mae:'V1'});await ok(true);
+await go('po');chk('cria para conferir',/para conferir/.test(await tx()),true);await p.click('main [data-f=po][data-id]');await set({nome:'Cria Teste',pai:'Touro Teste'});await ok();await p.waitForTimeout(100);chk('tres',await li(),3);
+await p.fill('#qp','abc 2');chk('busca registro',await li(),1);await p.fill('#qp','');await p.click('[data-a=fPO][data-v=s]');chk('falta registro',await li(),1);await p.screenshot({path:T+'/p1.png'});await p.click('[data-a=fPO][data-v=""]');
+await p.click('#lp >> text=Cria Teste');await p.waitForTimeout(100);chk('avos',/Avô X/.test(await tx())&&/Avó Y/.test(await tx()),true);await p.screenshot({path:T+'/p2.png'});
+await p.click('#m a:has-text("Touro Teste")');await p.waitForTimeout(100);chk('cria no touro',/Crias/.test(await tx())&&/Cria Teste/.test(await tx()),true);
+await p.click('main [data-f=baixa]');await ok(true);await go('po');chk('baixa sai da lista',await li(),2);
+await p.click('[data-t=po]');await p.waitForTimeout(80);chk('planilha',await p.evaluate(()=>window.__f.data.trim().split('\r\n').length),4);
+await go('rebanho');await p.click('[data-v=animais]');await form('animal',{brinco:'N1',fazenda:'Fazenda A'});await p.click('#la >> text=N1');await p.waitForTimeout(80);await p.click('text=Registrar como PO');await ok();await go('po');chk('comum vira PO',await li(),3);
+await novo({nome:'<b id=x>',brinco:'H1',fazenda:'Fazenda A'});await go('po');chk('escapa html',await p.locator('#x').count(),0);
+await p.reload();await p.waitForTimeout(400);chk('ficou',await li(),4);
+await p.setViewportSize({width:360,height:740});for(const v of['po','rebanho','mais']){await go(v);chk('largura '+v,await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false)}
+console.log('fotos',T);console.log('ERROS',errs);await b.close()})().catch(e=>{console.error(e);process.exit(1)})
