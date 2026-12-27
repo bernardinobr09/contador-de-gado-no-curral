@@ -1,0 +1,7 @@
+dist/
+node_modules/
+.env*
+# dados reais da fazenda nunca entram aqui
+minhas-fazendas.json
+backup-rebanho-*.json
+*.csv

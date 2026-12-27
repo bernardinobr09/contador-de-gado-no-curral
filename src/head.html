@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Gestão do Rebanho</title>
+<meta name="claude:search" content="Aplicativo de gestão de pecuária de corte em português. A pessoa conta o gado no curral com um contador de toque, por lote e categoria, registra nascimentos, mortes, compras e vendas, pesa no curral, controla vacina e carência, pastos, reprodução, suplemento, tarefas e custos, e simula engorda e crescimento do rebanho. Visual com brinco amarelo e boi Nelore. Também: app de fazenda, controle de gado, caderneta de campo.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600;700&display=swap">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#151a15);--sf:light-dark(#f0f3ec,#212821);--ink:light-dark(#17211a,#eef2ea);--mut:light-dark(#53604f,#a9b5a5);--ln:light-dark(#d5dccf,#364036);
+--tag:#ffd21f;--tagink:#17150f;--red:light-dark(#b9270f,#ff9a84);--redbg:light-dark(#fde9e4,#43201a);--ok:light-dark(#1c6e3e,#86d8a4);--okbg:light-dark(#e2f3e6,#1c3a27);--warnbg:light-dark(#fff3c2,#40370f);--sky:light-dark(#9ad6ee,#17384a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.num{font-family:"Barlow Condensed",Barlow,sans-serif;line-height:1.05;margin:0}
+h1{font-size:34px;font-weight:700}h2{font-size:25px;font-weight:700;margin:30px 0 10px}h3{font-size:20px;font-weight:700}
+p{margin:6px 0}small,.mut{color:var(--mut);font-size:14px}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;min-height:44px;border-radius:10px;border:1.5px solid var(--ln);background:var(--bg);font-weight:600;padding:8px 14px}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #2f8fd0;outline-offset:2px}
+.pri{background:var(--tag);color:var(--tagink);border-color:var(--tag);font-weight:700}
+.dan{color:var(--red)}.lnk{border:0;background:none;padding:8px 0;text-decoration:underline;text-underline-offset:3px}
+input,select,textarea{width:100%;min-height:46px;padding:9px 12px;border:1.5px solid var(--ln);border-radius:10px;background:var(--bg);font-size:16px}
+input[type=checkbox]{width:22px;min-height:22px;height:22px;accent-color:#1c6e3e}
+textarea{min-height:84px;resize:vertical}label{display:block;font-weight:600;font-size:15px;margin:0 0 5px}
+#top{display:flex;align-items:center;gap:8px;padding:calc(8px + env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) 8px max(16px,env(safe-area-inset-left,0px));border-bottom:1px solid var(--ln);background:var(--bg);position:sticky;top:0;z-index:5}
+#top select{width:auto;max-width:190px;min-height:44px;font-weight:600}
+#sync{margin-left:auto;font-size:13px;color:var(--mut);text-align:right;line-height:1.25}
+main{max-width:1080px;margin:0 auto;padding:18px max(16px,env(safe-area-inset-right,0px)) calc(110px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
+nav{position:fixed;inset:auto 0 0 0;background:var(--bg);border-top:1px solid var(--ln);display:flex;justify-content:center;padding:6px 6px calc(6px + env(safe-area-inset-bottom,0px));z-index:6}
+nav a{flex:1;max-width:150px;text-align:center;text-decoration:none;color:var(--mut);font-size:13px;font-weight:600;border-radius:12px;padding:5px 2px}
+nav a svg{display:block;width:25px;height:25px;margin:0 auto 1px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+nav a[aria-current]{background:var(--tag);color:var(--tagink)}
+.hero{margin:-18px calc(50% - 50vw) 0;background:var(--sky);height:clamp(230px,38vh,330px);position:relative;overflow:hidden}
+.hero svg{overflow:visible;position:absolute;inset:0;width:100%;height:100%}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.row>*{flex:0 1 auto}.sp{justify-content:space-between}
+.acts{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:8px;margin:14px 0}
+.acts button{min-height:54px;text-align:left}
+.li{display:flex;gap:12px;align-items:center;justify-content:space-between;width:100%;border:0;border-bottom:1px solid var(--ln);border-radius:0;background:none;padding:12px 0;text-align:left;font-weight:500;color:inherit;text-decoration:none}
+.li>div:first-child{flex:1}.li b{display:block;font-weight:700}.li .num{font-size:25px;font-weight:700}
+.al{display:flex;gap:12px;align-items:center;justify-content:space-between;padding:10px 14px;border-radius:12px;margin:8px 0;background:var(--warnbg)}
+.al.r{background:var(--redbg)}.al>div{flex:1}
+.tg{display:inline-block;border-radius:6px;padding:1px 8px;font-size:13px;font-weight:700;background:var(--sf)}
+.tg.r{background:var(--redbg);color:var(--red)}.tg.g{background:var(--okbg);color:var(--ok)}.tg.y{background:var(--tag);color:var(--tagink)}
+.kp{display:flex;flex-wrap:wrap;gap:1px;background:var(--ln);border-block:1px solid var(--ln);margin:14px 0}
+.kp div{flex:1 1 128px;background:var(--bg);padding:12px 8px}.kp .num{display:block;font-size:30px;font-weight:700}.kp small{line-height:1.25;display:block}
+.bar{display:grid;grid-template-columns:92px 1fr 58px;gap:10px;align-items:center;padding:5px 0;font-weight:600}
+.bar i{display:block;height:22px;background:var(--tag);border-radius:4px;min-width:2px}.bar .num{text-align:right;font-size:21px}
+.ch{display:flex;gap:6px;flex-wrap:wrap}.ch button{border-radius:22px;padding:6px 15px}.ch button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.f{margin:0 0 14px}.f small{display:block;margin-top:3px}.g2{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:0 12px;align-items:end}
+dialog{border:0;border-radius:18px;padding:0;width:min(560px,calc(100vw - 20px));max-height:92dvh;background:var(--bg);color:var(--ink)}
+dialog::backdrop{background:#000a}dialog form{padding:18px 18px 0}dialog h2{margin:0 0 14px}
+.ft{position:sticky;bottom:0;background:var(--bg);padding:10px 0 16px;display:flex;gap:8px;flex-wrap:wrap}.ft .pri{flex:1}
+.er{background:var(--redbg);color:var(--red);font-weight:600;padding:9px 12px;border-radius:10px;margin:0 0 10px}
+.vz{background:var(--sf);border-radius:14px;padding:20px;margin:12px 0}.vz p{margin:4px 0 12px}
+.box{background:var(--sf);border-radius:14px;padding:16px;margin:12px 0}
+.big input{font:700 34px "Barlow Condensed",sans-serif;text-align:center;min-height:66px}
+.ct{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0}.ct.um{grid-template-columns:1fr}
+.ct button{min-height:clamp(120px,19vh,180px);background:var(--tag);color:var(--tagink);border:0;border-radius:18px;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;font-size:18px;padding:8px}.ct.um button{min-height:clamp(220px,40vh,380px)}
+.ct button:active{filter:brightness(.86)}.ct .num{display:block;font-size:64px;font-weight:700}.ct.um .num{font-size:130px}
+.apar{border-radius:14px;padding:12px;text-align:center;background:var(--sf);margin:12px 0}.apar .num{font-size:42px;font-weight:700;display:block}
+.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:15px}th,td{padding:8px 6px;text-align:right;border-bottom:1px solid var(--ln);white-space:nowrap}th:first-child,td:first-child{text-align:left}th{font-size:14px;color:var(--mut)}tr.t td{font-weight:700}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,390px),1fr));gap:0 40px}
+#toast{position:fixed;left:50%;bottom:calc(92px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);border-radius:12px;padding:8px 8px 8px 16px;display:none;align-items:center;gap:10px;z-index:9;font-weight:600;max-width:calc(100vw - 24px)}
+#toast button{background:var(--tag);color:var(--tagink);border:0}
+.ans{white-space:pre-wrap;overflow-wrap:anywhere}
+@media(max-width:600px){table{font-size:14px}}
+</style>
+</head>
+<body>
+<div id="top"><select id="ffaz" aria-label="Fazenda"></select><div id="sync" role="status">Abrindo…</div></div>
+<main id="m"></main>
+<nav id="nav" aria-label="Principal"></nav>
+<dialog id="dlg"></dialog>
+<div id="toast" role="status"></div>
+<script>
