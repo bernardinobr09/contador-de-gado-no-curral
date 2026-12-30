@@ -27,3 +27,12 @@ App separado, na pasta `series/`, publicado em `/series/` no mesmo endereço. Ac
 - `series/dados.js`: banco local, catálogos. `series/app.js`: telas. `series/estilo.css`: visual.
 - Catálogos: TVmaze (séries) e Wikidata (filmes) sem chave; TMDB em português com uma chave gratuita, digitada em Perfil e guardada só no aparelho. **Não coloque a chave no código.**
 - `node tests/series.js`: teste no navegador, com catálogos simulados. Rode `python3 build.py` antes.
+
+### Versão que roda dentro do Claude
+
+Uma página do Claude não acessa sites de fora, então leva junto um catálogo de séries do TVmaze com cartazes. As listas ficam na conta da pessoa (`data/users/<id>`), e filmes são procurados pelo Claude.
+
+1. `python3 series/catalogo.py PASTA 2200`: baixa o catálogo (demora; pode parar e retomar). Para atualizar, use uma pasta nova.
+2. `python3 series/monta_claude.py PASTA SAIDA`: monta a página (precisa do Pillow).
+3. `node tests/series_claude.js SAIDA`: teste com a conta simulada.
+4. Publicar `SAIDA` na mesma página. **Nunca tire do catálogo séries que já estavam nele**: as marcações são ligadas ao número da série.

@@ -1,16 +1,16 @@
 /* Dados: banco no aparelho (IndexedDB), catálogos (TMDB, TVmaze, Wikidata) */
 'use strict';
 const banco=(()=>{
-  const abre=new Promise((ok,no)=>{const r=indexedDB.open('maratona',1);
+  let base;const abre=()=>base||=new Promise((ok,no)=>{const r=indexedDB.open('maratona',1);
     r.onupgradeneeded=()=>['series','filmes','config'].forEach(s=>r.result.createObjectStore(s));
     r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
-  const tx=async(s,modo,f)=>{const d=await abre;return new Promise((ok,no)=>{const t=d.transaction(s,modo),r=f(t.objectStore(s));t.oncomplete=()=>ok(r?.result);t.onerror=t.onabort=()=>no(t.error)})};
+  const tx=async(s,modo,f)=>{const d=await abre();return new Promise((ok,no)=>{const t=d.transaction(s,modo),r=f(t.objectStore(s));t.oncomplete=()=>ok(r?.result);t.onerror=t.onabort=()=>no(t.error)})};
   return{
     tudo:s=>tx(s,'readonly',o=>o.getAll()),
     le:k=>tx('config','readonly',o=>o.get(k)),
     grava:(s,k,v)=>tx(s,'readwrite',o=>{o.put(v,k)}),
     apaga:(s,k)=>tx(s,'readwrite',o=>{o.delete(k)}),
-    async troca(series,filmes){const d=await abre;return new Promise((ok,no)=>{const t=d.transaction(['series','filmes'],'readwrite');
+    async troca(series,filmes){const d=await abre();return new Promise((ok,no)=>{const t=d.transaction(['series','filmes'],'readwrite');
       for(const[s,l]of[['series',series],['filmes',filmes]]){const o=t.objectStore(s);o.clear();l.forEach(x=>o.put(x,x.id))}
       t.oncomplete=()=>ok();t.onerror=t.onabort=()=>no(t.error)})}
   };

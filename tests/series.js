@@ -36,19 +36,19 @@ async function rotas(x){
     await p.goto(O+'series/#series');await q();c('faixa certa',await t('h2'),'Continuar assistindo');c('novo',await p.locator('.tg.n').count(),1);await foto('assistir');
     await p.click('.li .tx');c('sinopse limpa',await t('#dlg .pre'),'Resumo & fim');await p.click('[data-e=ve]');await q();c('em dia',/Tudo em dia/.test(await t('#m')),true);
     await p.click('text=Ver o que vem');await q();c('em breve',/T02 E03/.test(await t('.li')),true);await foto('breve');
-    await p.goto(O+'series/#s/t1');await p.waitForSelector('details');await p.click('[data-k="e2-2"]');await p.click('[data-k=enota4]');await p.fill('#eobs','muito bom');await p.click('[data-e=fecha]');await q();c('nota',/4 de 5 estrelas/.test(await t('#m')),true);
+    await p.goto(O+'series/#s-t1');await p.waitForSelector('details');await p.click('[data-k="e2-2"]');await p.click('[data-k=enota4]');await p.fill('#eobs','muito bom');await p.click('[data-e=fecha]');await q();c('nota',/4 de 5 estrelas/.test(await t('#m')),true);
     await p.click('[data-k=temp1]');await p.click('text=Desmarcar temporada');await q();c('temporada saiu',/2 de 5/.test(await t('#m')),true);await p.click('text=Já vi tudo');await q();c('já vi tudo',/5 de 5/.test(await t('#m')),true);
     await p.goto(O+'series/#explorar');await p.click('.seg >> text=Filmes');await p.fill('#q','mar');await p.waitForSelector('text=O Mar');await p.click('#res .ck');await p.click('#toast button:has-text("Já vi")');await q();
     await p.click('text=à mão');await p.waitForSelector('text=Já vi');await p.goto(O+'series/#filmes');await q();c('filmes',await p.locator('.gr figure').count(),2);await foto('filmes');
     await p.goto(O+'series/#perfil');await q();c('horas',(await p.locator('.st .num').allTextContents()).join('|'),'5h 0min|5|2h 16min|1');c('lote fora do mês',/1 episódio neste mês/.test(await t('#m')),true);await foto('perfil');
     await p.evaluate(()=>navigator.canShare=undefined);const[d]=await Promise.all([p.waitForEvent('download'),p.click('text=Salvar backup')]);await d.saveAs(T+'/b.json');
     await p.fill('#chave','ruim');await p.click('text=Ativar chave');await p.waitForSelector('text=recusou a chave');await p.fill('#chave','boa');await p.click('text=Ativar chave');await p.waitForSelector('text=Chave do TMDB ativa');await q(500);
-    await p.goto(O+'series/#f/m603');await p.waitForSelector('text=Streaming X');c('filme em português',await t('h1'),'O Mar (BR)');
-    await p.goto(O+'series/#s/t1');await p.click('text=Passar para português');await p.waitForSelector('text=Farol do Sul');c('marcas mantidas',/5 de 5/.test(await t('#m')),true);await p.reload();await p.waitForSelector('text=Farol do Sul');c('guardou depois de recarregar',/5 de 5/.test(await t('#m')),true);
+    await p.goto(O+'series/#f-m603');await p.waitForSelector('text=Streaming X');c('filme em português',await t('h1'),'O Mar (BR)');
+    await p.goto(O+'series/#s-t1');await p.click('text=Passar para português');await p.waitForSelector('text=Farol do Sul');c('marcas mantidas',/5 de 5/.test(await t('#m')),true);await p.reload();await p.waitForSelector('text=Farol do Sul');c('guardou depois de recarregar',/5 de 5/.test(await t('#m')),true);
     await p.click('text=Remover');await p.click('#dlg button:has-text("Remover")');await q();c('removida',/Comece pelas/.test(await t('#m')),true);
     await p.goto(O+'series/#perfil');await q();await p.setInputFiles('#bk',T+'/b.json');await p.click('text=Trocar pelo backup');await q(400);await p.reload();await q(400);c('backup voltou',(await p.locator('.st .num').allTextContents())[1],'5');
-    for(const w of[320,390,1100])for(const h of['series','breve','filmes','explorar','perfil','s/t1']){await p.setViewportSize({width:w,height:800});await p.goto(O+'series/#'+h);await q(80);const e=await p.evaluate(()=>document.documentElement.scrollWidth-innerWidth);if(e>0)c(`largura ${w} ${h}`,e,0)}
-    await p.emulateMedia({colorScheme:'dark'});await p.goto(O+'series/#s/t1');await q();await foto('escuro');
+    for(const w of[320,390,1100])for(const h of['series','breve','filmes','explorar','perfil','s-t1']){await p.setViewportSize({width:w,height:800});await p.goto(O+'series/#'+h);await q(80);const e=await p.evaluate(()=>document.documentElement.scrollWidth-innerWidth);if(e>0)c(`largura ${w} ${h}`,e,0)}
+    await p.emulateMedia({colorScheme:'dark'});await p.goto(O+'series/#s-t1');await q();await foto('escuro');
     // instalado: os dois apps no mesmo endereço, sem internet
     const y=await b.newContext({locale:'pt-BR'}),z=await y.newPage();await z.goto(O);await z.evaluate(()=>navigator.serviceWorker.ready);await z.waitForTimeout(800);await z.reload();
     await z.goto(O+'series/');c('Rebanho não toma o lugar',await z.title(),'Maratona');await z.evaluate(()=>navigator.serviceWorker.ready);await z.waitForTimeout(800);sv.kill();await new Promise(r=>setTimeout(r,300));

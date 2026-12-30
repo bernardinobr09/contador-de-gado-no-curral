@@ -28,7 +28,7 @@ self.addEventListener('fetch',e=>{{if(e.request.method!=='GET'||new URL(e.reques
 sw(o,'rebanho','series')
 # Maratona: app de séries e filmes, publicado em /series/
 m=o/'series';m.mkdir();ms=d.parent/'series'
-for f in [*ms.glob('*.*'),*(ms/'assets').iterdir(),*(d/'assets'/f'barlow-{x}-normal.woff2' for x in('latin-400','latin-600','latin-700','condensed-latin-700')),d/'assets'/'OFL.txt']:shutil.copy(f,m)
+for f in [*(ms/x for x in('index.html','estilo.css','dados.js','app.js')),*(ms/'assets').iterdir(),*(d/'assets'/f'barlow-{x}-normal.woff2' for x in('latin-400','latin-600','latin-700','condensed-latin-700')),d/'assets'/'OFL.txt']:shutil.copy(f,m)
 (m/'manifest.webmanifest').write_text(json.dumps({'name':'Maratona','short_name':'Maratona','lang':'pt-BR','id':'./','start_url':'./','scope':'./','display':'standalone','background_color':'#15171c','theme_color':'#15171c','icons':[{'src':f'icon-{s}.png','sizes':f'{s}x{s}','type':'image/png','purpose':p} for s in(192,512) for p in('any','maskable')]},ensure_ascii=False))
 sw(m,'maratona')
 (o/'.nojekyll').write_text('')
