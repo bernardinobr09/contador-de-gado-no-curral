@@ -19,3 +19,11 @@ Os dados ficam só no aparelho. **Este repositório é público: não coloque aq
 - A cada envio para `main`, o GitHub Actions publica `dist/offline` no GitHub Pages. Em Settings > Pages, a origem precisa ser "GitHub Actions".
 
 Fontes Barlow e Barlow Condensed sob a licença em `src/assets/OFL.txt`.
+
+## Maratona (séries e filmes)
+
+App separado, na pasta `series/`, publicado em `/series/` no mesmo endereço. Acompanha séries e filmes: próximo episódio, estreias, notas, tempo assistido e backup. Os dados ficam só no aparelho.
+
+- `series/dados.js`: banco local, catálogos. `series/app.js`: telas. `series/estilo.css`: visual.
+- Catálogos: TVmaze (séries) e Wikidata (filmes) sem chave; TMDB em português com uma chave gratuita, digitada em Perfil e guardada só no aparelho. **Não coloque a chave no código.**
+- `node tests/series.js`: teste no navegador, com catálogos simulados. Rode `python3 build.py` antes.
